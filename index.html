@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapledy Studio | Digital Experience</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Manrope', 'sans-serif'],
+                    },
+                    colors: {
+                        bg: '#050505',
+                        surface: '#0f0f0f',
+                        text: '#ffffff',
+                    },
+                    letterSpacing: {
+                        tighter: '-0.04em',
+                        widest: '0.25em',
+                    },
+                    animation: {
+                        'gradient-xy': 'gradient-xy 15s ease infinite',
+                        'twinkle': 'twinkle 3s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        'gradient-xy': {
+                            '0%, 100%': {
+                                'background-size': '400% 400%',
+                                'background-position': 'left center'
+                            },
+                            '50%': {
+                                'background-size': '200% 200%',
+                                'background-position': 'right center'
+                            }
+                        },
+                        'twinkle': {
+                            '0%': { opacity: 0.3 },
+                            '100%': { opacity: 1 }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* --- CORE STYLES --- */
+        body {
+            background-color: #050505;
+            color: #ffffff;
+            overflow-x: hidden;
+            cursor: none;
+            -webkit-font-smoothing: antialiased;
+            /* zoom: 0.85; */
+        }
+
+        html.lenis { height: auto; }
+        .lenis.lenis-smooth { scroll-behavior: auto; }
+        .lenis.lenis-stopped { overflow: hidden; }
+
+        .cursor-dot, .cursor-outline {
+            position: fixed;
+            top: 0; left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9999;
+            pointer-events: none;
+        }
+        .cursor-dot { width: 6px; height: 6px; background-color: white; }
+        .cursor-outline { 
+            width: 40px; height: 40px; 
+            border: 1px solid rgba(255, 255, 255, 0.3); 
+            transition: width 0.3s, height 0.3s, background-color 0.3s;
+        }
+        .cursor-outline.active {
+            width: 80px; height: 80px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-color: transparent;
+            backdrop-filter: blur(2px);
+        }
+
+        .noise-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 9000;
+            opacity: 0.05;
+            background: url('data:image/svg+xml;utf8,%3Csvg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noiseFilter"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)"/%3E%3C/svg%3E');
+        }
+
+        .text-huge { font-size: clamp(4rem, 15vw, 14rem); line-height: 0.85; }
+        .text-section-title { font-size: clamp(2rem, 5vw, 4rem); }
+        
+        .reveal-container { overflow: hidden; }
+        .reveal-text { display: block; transform: translateY(100%); }
+
+        .img-wrapper { overflow: hidden; position: relative; }
+        .img-parallax { width: 100%; height: 120%; object-fit: cover; position: absolute; top: -10%; }
+
+        .loader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+            background: #000; z-index: 10000;
+            display: flex; justify-content: center; align-items: center;
+            flex-direction: column;
+        }
+        .loader-bar { width: 0%; height: 2px; background: white; }
+
+        .horizontal-section {
+            width: 400%;
+            height: 100vh;
+            display: flex;
+            flex-wrap: nowrap;
+        }
+        .panel {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            border-right: 1px solid rgba(255,255,255,0.05);
+            overflow: hidden;
+        }
+
+        .nav-scrolled {
+            background: rgba(5, 5, 5, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: white;
+            z-index: 10001;
+            width: 0%;
+        }
+
+        .menu-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100vh;
+            background: #050505;
+            z-index: 8000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            clip-path: circle(0% at 95% 5%);
+            transition: clip-path 0.8s cubic-bezier(0.77, 0, 0.175, 1);
+        }
+        .menu-overlay.active {
+            clip-path: circle(150% at 95% 5%);
+        }
+        .menu-link {
+            font-size: clamp(2rem, 6vw, 5rem);
+            font-weight: 700;
+            text-transform: uppercase;
+            display: block;
+            text-decoration: none;
+            color: #333;
+            transition: color 0.3s, transform 0.3s;
+            cursor: none;
+        }
+        .menu-link:hover {
+            color: #fff;
+            transform: translateX(20px);
+        }
+        .menu-close-btn {
+            position: absolute;
+            top: 40px; right: 40px;
+            cursor: none;
+            z-index: 8001;
+        }
+
+        .manifesto-card {
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.5s ease;
+        }
+        .manifesto-card:hover {
+            background: rgba(255,255,255,0.05);
+            border-color: rgba(255,255,255,0.3);
+        }
+        .manifesto-card h3 {
+            transform: translateY(0);
+            transition: transform 0.5s ease;
+        }
+        .manifesto-card:hover h3 {
+            transform: translateY(-10px);
+            color: #fff;
+        }
+
+        .footer-gradient-bg {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #000000);
+            background-size: 400% 400%;
+            animation: gradient-xy 15s ease infinite;
+            opacity: 0.6;
+            z-index: 0;
+        }
+        
+        .star-field {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .star {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            animation: twinkle 3s ease-in-out infinite alternate;
+        }
+
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(1, 1fr);
+            gap: 1.5rem;
+        }
+        @media (min-width: 768px) {
+            .bento-grid {
+                grid-template-columns: repeat(3, 1fr);
+                grid-template-rows: repeat(2, 300px);
+            }
+            .bento-item-large { grid-column: span 2; }
+            .bento-item-tall { grid-row: span 2; }
+        }
+        .bento-card {
+            background: #0f0f0f;
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            transition: transform 0.4s ease, border-color 0.4s ease;
+        }
+        .bento-card:hover {
+            border-color: rgba(255,255,255,0.3);
+            transform: translateY(-5px);
+        }
+        .bento-content {
+            position: absolute;
+            bottom: 0; left: 0;
+            width: 100%;
+            padding: 2rem;
+            background: linear-gradient(to top, #000 0%, transparent 100%);
+            z-index: 10;
+        }
+        .bento-bg-img, .bento-bg-gif {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: cover;
+            opacity: 0.6;
+            transition: transform 0.6s ease, opacity 0.6s ease;
+        }
+        .bento-card:hover .bento-bg-img,
+        .bento-card:hover .bento-bg-gif {
+            transform: scale(1.1);
+            opacity: 0.4;
+        }
+
+        /* ========================================== */
+        /* VISION SECTION                             */
+        /* ========================================== */
+        .vision-container {
+            height: 500vh;
+            position: relative;
+        }
+        .vision-sticky {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        #vision-canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+        }
+
+        .vision-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0;
+            z-index: 1;
+            transition: opacity 1s ease;
+        }
+        .vision-orb-1 {
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.4) 0%, transparent 70%);
+            top: 20%; left: 15%;
+        }
+        .vision-orb-2 {
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, rgba(168, 85, 247, 0.3) 0%, transparent 70%);
+            bottom: 10%; right: 10%;
+        }
+        .vision-orb-3 {
+            width: 350px; height: 350px;
+            background: radial-gradient(circle, rgba(236, 72, 153, 0.3) 0%, transparent 70%);
+            top: 50%; left: 60%;
+        }
+
+        .vision-line {
+            position: absolute;
+            top: 50%; left: 0;
+            height: 1px; width: 0%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            z-index: 2;
+            transform: translateY(-50%);
+        }
+
+        .vision-progress {
+            position: absolute;
+            right: 40px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            z-index: 20;
+        }
+        .vision-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.3);
+            background: transparent;
+            transition: all 0.4s ease;
+            position: relative;
+        }
+        .vision-dot.active {
+            background: white;
+            border-color: white;
+            box-shadow: 0 0 15px rgba(255,255,255,0.5);
+        }
+        .vision-dot::after {
+            content: attr(data-label);
+            position: absolute;
+            right: 24px; top: 50%;
+            transform: translateY(-50%);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: rgba(255,255,255,0);
+            white-space: nowrap;
+            transition: color 0.4s ease;
+        }
+        .vision-dot.active::after {
+            color: rgba(255,255,255,0.6);
+        }
+
+        .vision-step-counter {
+            position: absolute;
+            left: 40px; bottom: 40px;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: rgba(255,255,255,0.3);
+            z-index: 20;
+        }
+        .vision-step-counter .current-step {
+            font-size: 48px;
+            font-weight: 800;
+            color: white;
+            display: block;
+            line-height: 1;
+        }
+
+        /* Vision text - CENTERED */
+        .vision-text {
+            position: absolute;
+            text-align: center;
+            width: 100%;
+            max-width: 900px;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            padding: 0 20px;
+            z-index: 10;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .vision-text .vision-main {
+            font-size: clamp(2rem, 6vw, 5.5rem);
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 20px;
+        }
+        .vision-text .vision-main .word {
+            display: inline-block;
+            overflow: hidden;
+            vertical-align: top;
+            margin-right: 0.2em;
+        }
+        .vision-text .vision-main .word-inner {
+            display: inline-block;
+            transform: translateY(110%);
+        }
+
+        .vision-text .vision-sub {
+            font-size: clamp(0.85rem, 1.4vw, 1.1rem);
+            color: rgba(255,255,255,0.4);
+            max-width: 500px;
+            margin: 0 auto;
+            line-height: 1.6;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        .vision-particles {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+        }
+        .v-particle {
+            position: absolute;
+            width: 4px; height: 4px;
+            background: white;
+            border-radius: 50%;
+            opacity: 0;
+        }
+
+        .vision-ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.05);
+            z-index: 1;
+            opacity: 0;
+        }
+        .vision-ring-1 {
+            width: 300px; height: 300px;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .vision-ring-2 {
+            width: 500px; height: 500px;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .vision-ring-3 {
+            width: 700px; height: 700px;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        /* Vision step images - Base styles */
+        .vision-img-wrapper {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: clamp(200px, 28vw, 450px);
+    border-radius: 16px;
+    overflow: hidden;
+    z-index: 5;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* First image - keep original style */
+#vimg-0 {
+    height: clamp(260px, 35vw, 550px);
+}
+
+/* Other 3 images - dynamic height based on image ratio */
+#vimg-1, #vimg-2, #vimg-3 {
+    height: auto;
+    max-height: 75vh;
+}
+
+        /* Position alternating - RIGHT for 0, 2 | LEFT for 1, 3 */
+        .vision-img-wrapper.pos-right {
+            right: 5%;
+            left: auto;
+        }
+        .vision-img-wrapper.pos-left {
+            left: 5%;
+            right: auto;
+        }
+.vision-img-wrapper img {
+    width: 100%;
+    filter: brightness(0.85) saturate(1.1);
+    transition: transform 0.6s ease;
+}
+
+/* First image - cover (crops to fill) */
+#vimg-0 img {
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Other 3 images - contain (shows full image, no crop) */
+#vimg-1 img, #vimg-2 img, #vimg-3 img {
+    height: auto;
+    object-fit: contain;
+}
+
+#vimg-1, #vimg-2 {
+    width: clamp(240px, 35vw, 520px);
+}
+
+        /* .vision-img-wrapper::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.6) 0%, transparent 50%, rgba(0,0,0,0.2) 100%);
+            z-index: 1;
+            pointer-events: none;
+        } */
+
+        /* .vision-img-wrapper::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, rgba(99,102,241,0.5), rgba(168,85,247,0.3), transparent, rgba(99,102,241,0.4));
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        } */
+
+        .vision-img-wrapper.glow::before {
+            opacity: 1;
+        }
+
+        .vision-img-label {
+            position: absolute;
+            bottom: 16px;
+            left: 16px;
+            z-index: 5;
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        .vision-img-label span {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: rgba(255,255,255,0.6);
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(8px);
+            padding: 6px 12px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        @media (max-width: 768px) {
+            .vision-img-wrapper {
+                display: none;
+            }
+        }
+
+        /* Content BG */
+        .content-bg-wrapper {
+            position: relative;
+            isolation: isolate;
+        }
+        .content-bg-wrapper::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(120, 119, 198, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(99, 102, 241, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(168, 85, 247, 0.02) 0%, transparent 50%);
+            animation: bgShift 20s ease-in-out infinite;
+            z-index: 0;
+        }
+        .content-bg-wrapper::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: 
+                repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255, 255, 255, 0.01) 2px, rgba(255, 255, 255, 0.01) 4px),
+                repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(255, 255, 255, 0.01) 2px, rgba(255, 255, 255, 0.01) 4px);
+            animation: gridMove 30s linear infinite;
+            z-index: 0;
+            pointer-events: none;
+        }
+        @keyframes bgShift {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-20px) scale(1.05); }
+        }
+        @keyframes gridMove {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+        .floating-orbs {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            z-index: 0;
+            pointer-events: none;
+        }
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.15;
+            animation: orbFloat 20s ease-in-out infinite;
+        }
+        .orb-1 {
+            width: 300px; height: 300px;
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            top: 10%; left: 10%;
+            animation-delay: 0s;
+        }
+        .orb-2 {
+            width: 400px; height: 400px;
+            background: linear-gradient(45deg, #f093fb 0%, #f5576c 100%);
+            bottom: 20%; right: 10%;
+            animation-delay: 5s;
+        }
+        .orb-3 {
+            width: 250px; height: 250px;
+            background: linear-gradient(45deg, #4facfe 0%, #00f2fe 100%);
+            top: 50%; left: 50%;
+            animation-delay: 10s;
+        }
+        @keyframes orbFloat {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -50px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+        }
+        .content-isolated {
+            position: relative;
+            z-index: 1;
+        }
+        /* === PARTICLE GALAXY BACKGROUND === */
+#galaxy-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+}
+#galaxy-canvas.visible { opacity: 1; }
+
+/* Panel content glassmorphism for galaxy panels */
+.panel.galaxy-panel .panel-content {
+    background: rgba(15, 15, 25, 0.5);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px;
+    padding: 50px 40px;
+    max-width: 420px;
+    box-shadow: 0 25px 80px rgba(0,0,0,0.5);
+}
+
+/* Enriched gradient text for galaxy panels */
+.panel.galaxy-panel .panel-title {
+    background: linear-gradient(135deg, #fff 0%, rgba(255,255,255,0.7) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+    </style>
+</head>
+<body class="antialiased selection:bg-white selection:text-black">
+
+    <div class="noise-overlay"></div>
+    <div class="progress-bar"></div>
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+
+    <div class="loader">
+        <h1 class="text-4xl font-light tracking-tighter mb-4 loader-text opacity-0">MAPLEDY STUDIO</h1>
+        <div class="w-48 h-[1px] bg-white/20 overflow-hidden">
+            <div class="h-full bg-white loader-bar"></div>
+        </div>
+    </div>
+
+    <nav id="navbar" class="fixed top-0 left-0 w-full px-6 py-6 flex justify-between items-center z-50 transition-all duration-500">
+        <a href="#" class="hover-trigger">
+  <img src="https://mapledy.com/wp-content/uploads/2025/02/Mapledy-Logo-3-1024x341.png" alt="Mapledy Studio" class="h-8 w-auto object-contain">
+</a>
+        <div class="flex gap-8 items-center">
+            <span class="hidden md:block text-xs font-medium tracking-widest uppercase hover-trigger cursor-pointer">Index</span>
+            <button id="menu-btn" class="group flex items-center gap-2 hover-trigger">
+                <span class="text-xs font-medium tracking-widest uppercase">Menu</span>
+                <div class="w-6 h-6 rounded-full border border-white/30 flex items-center justify-center group-hover:bg-white group-hover:text-black transition-all">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </div>
+            </button>
+        </div>
+    </nav>
+
+    <div class="menu-overlay" id="menu-overlay">
+        <button id="close-menu" class="menu-close-btn hover-trigger text-white uppercase tracking-widest text-sm">Close [X]</button>
+        <div class="flex flex-col gap-4 text-center">
+            <a href="#" class="menu-link hover-trigger">Work</a>
+            <a href="#" class="menu-link hover-trigger">Studio</a>
+            <a href="#" class="menu-link hover-trigger">Services</a>
+            <a href="#" class="menu-link hover-trigger">Contact</a>
+        </div>
+    </div>
+
+    <main>
+        
+        <!-- HERO -->
+        <section class="min-h-screen flex flex-col justify-center px-6 pt-20 relative overflow-hidden">
+            <div class="star-field" id="hero-star-field"></div>
+            <div class="relative z-10 max-w-[95vw] mix-blend-difference">
+                <h1 class="text-huge font-bold tracking-tighter uppercase leading-[0.85]">
+                    <div class="reveal-container"><span class="reveal-text">Digital</span></div>
+                    <div class="reveal-container"><span class="reveal-text text-gray-400">Alchemy</span></div>
+                    <div class="reveal-container"><span class="reveal-text">For The</span></div>
+                    <div class="reveal-container"><span class="reveal-text">Bold.</span></div>
+                </h1>
+            </div>
+            <div class="mt-24 flex flex-col md:flex-row justify-between items-end border-t border-white/10 pt-8 relative z-10">
+                <p class="text-sm md:text-base text-gray-400 max-w-sm reveal-fade">
+                    We are Mapledy Studio. We blend strategy, design, and technology to build brands that defy expectations.
+                </p>
+                <div class="mt-8 md:mt-0 flex gap-4 items-center reveal-fade">
+                    <span class="text-xs uppercase tracking-widest">Scroll</span>
+                    <div class="w-12 h-[1px] bg-white/50"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MARQUEE -->
+        <section class="py-20 overflow-hidden border-y border-white/5 bg-surface">
+            <div class="whitespace-nowrap flex gap-8 marquee-content">
+                <span class="text-6xl md:text-8xl font-bold uppercase tracking-tighter opacity-20 hover-trigger">Strategy — Design — Development — Branding — </span>
+                <span class="text-6xl md:text-8xl font-bold uppercase tracking-tighter opacity-20 hover-trigger">Strategy — Design — Development — Branding — </span>
+            </div>
+        </section>
+
+        <!-- PHILOSOPHY -->
+        <section class="py-32 px-6 md:px-20 relative content-bg-wrapper">
+            <div class="floating-orbs">
+                <div class="orb orb-1"></div>
+                <div class="orb orb-2"></div>
+                <div class="orb orb-3"></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-12 content-isolated">
+                <div class="md:col-span-4">
+                    <span class="text-xs uppercase tracking-widest text-gray-500 block mb-4">01 / Philosophy</span>
+                </div>
+                <div class="md:col-span-8">
+                    <p class="text-3xl md:text-5xl font-light leading-tight text-gray-300 split-text">
+                        We believe that digital experiences should be <span class="text-white font-medium">visceral</span>. Not just seen, but felt. We strip away the noise to reveal the essence of your brand.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- HORIZONTAL SCROLL -->
+       <!-- HORIZONTAL SCROLL WITH GALAXY -->
+<section class="horizontal-container overflow-hidden bg-black sticky top-0">
+    <!-- Galaxy Canvas & Overlay -->
+    <canvas id="galaxy-canvas"></canvas>
+    <div class="galaxy-overlay"></div>
+    
+    <div class="horizontal-section">
+        <!-- Panel 01 -->
+        <div class="panel">
+            <div class="relative z-10 text-center">
+                <h2 class="text-8xl font-bold text-white/10">01</h2>
+                <h3 class="text-4xl uppercase tracking-widest mt-4 text-white">Discover</h3>
+                <p class="mt-4 text-gray-400 max-w-md mx-auto">We dive deep into your brand's DNA.</p>
+            </div>
+        </div>
+        
+        <!-- Panel 02 -->
+        <div class="panel">
+            <div class="relative z-10 text-center">
+                <h2 class="text-8xl font-bold text-white/10">02</h2>
+                <h3 class="text-4xl uppercase tracking-widest mt-4 text-white">Design</h3>
+                <p class="mt-4 text-gray-400 max-w-md mx-auto">Crafting visuals that speak louder than words.</p>
+            </div>
+        </div>
+        
+        <!-- Panel 03 -->
+        <div class="panel">
+            <div class="relative z-10 text-center">
+                <h2 class="text-8xl font-bold text-white/10">03</h2>
+                <h3 class="text-4xl uppercase tracking-widest mt-4 text-white">Develop</h3>
+                <p class="mt-4 text-gray-400 max-w-md mx-auto">Robust code meets seamless interaction.</p>
+            </div>
+        </div>
+        
+        <!-- Panel 04 -->
+        <div class="panel">
+            <div class="relative z-10 text-center">
+                <h2 class="text-8xl font-bold text-white/10">04</h2>
+                <h3 class="text-4xl uppercase tracking-widest mt-4 text-white">Launch</h3>
+                <p class="mt-4 text-gray-400 max-w-md mx-auto">Your vision, realized.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+        <!-- SELECTED WORKS -->
+        <section class="py-32 px-6 md:px-12 bg-bg content-bg-wrapper">
+            <div class="floating-orbs">
+                <div class="orb orb-2"></div>
+                <div class="orb orb-3"></div>
+                <div class="orb orb-1"></div>
+            </div>
+            <div class="content-isolated">
+                <div class="flex justify-between items-end mb-20 border-b border-white/10 pb-6">
+                    <h2 class="text-section-title font-bold tracking-tighter uppercase">Selected<br>Works</h2>
+                    <span class="text-sm text-gray-400">(2023 — 2024)</span>
+                </div>
+
+                <div class="project-item group mb-40 cursor-pointer hover-trigger">
+                    <div class="w-full h-[60vh] img-wrapper relative mb-8 bg-black">
+                        <img src="https://mir-s3-cdn-cf.behance.net/project_modules/max_1200/09804a82963291.5d308c3850e2c.gif" alt="App Design" class="img-parallax object-contain">
+                        <div class="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-colors duration-500"></div>
+                    </div>
+                    <div class="flex justify-between items-center border-t border-white/10 pt-6">
+                        <h3 class="text-3xl md:text-5xl font-bold uppercase tracking-tight group-hover:translate-x-4 transition-transform duration-300">Mobile App Experience</h3>
+                        <span class="text-xs border border-white/20 rounded-full px-4 py-2 uppercase tracking-widest">UI/UX Design</span>
+                    </div>
+                </div>
+
+                <div class="project-item group mb-40 cursor-pointer hover-trigger">
+                    <div class="w-full h-[60vh] img-wrapper relative mb-8 bg-black">
+                        <img src="https://mir-s3-cdn-cf.behance.net/project_modules/max_1200/ce963767817393.5b472244e81a7.gif" alt="Website Design" class="img-parallax object-contain">
+                        <div class="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-colors duration-500"></div>
+                    </div>
+                    <div class="flex justify-between items-center border-t border-white/10 pt-6">
+                        <h3 class="text-3xl md:text-5xl font-bold uppercase tracking-tight group-hover:translate-x-4 transition-transform duration-300">E-Commerce Platform</h3>
+                        <span class="text-xs border border-white/20 rounded-full px-4 py-2 uppercase tracking-widest">Web Development</span>
+                    </div>
+                </div>
+
+                <div class="project-item group mb-40 cursor-pointer hover-trigger">
+                    <div class="w-full h-[60vh] img-wrapper relative mb-8 bg-black">
+                        <img src="https://mir-s3-cdn-cf.behance.net/project_modules/1400_opt_1/30a04b87120911.5dafb1406aefd.gif" alt="Automation" class="img-parallax object-contain">
+                        <div class="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-colors duration-500"></div>
+                    </div>
+                    <div class="flex justify-between items-center border-t border-white/10 pt-6">
+                        <h3 class="text-3xl md:text-5xl font-bold uppercase tracking-tight group-hover:translate-x-4 transition-transform duration-300">Brand Automation</h3>
+                        <span class="text-xs border border-white/20 rounded-full px-4 py-2 uppercase tracking-widest">System Design</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ECOSYSTEM -->
+        <section class="py-32 px-6 md:px-12 bg-bg relative overflow-hidden content-bg-wrapper">
+            <div class="floating-orbs">
+                <div class="orb orb-3"></div>
+                <div class="orb orb-1"></div>
+            </div>
+            <div class="content-isolated">
+                <div class="mb-20 flex justify-between items-end">
+                    <div>
+                        <span class="text-xs uppercase tracking-widest text-gray-500 block mb-4">03 / Ecosystem</span>
+                        <h2 class="text-section-title font-bold tracking-tighter uppercase">Our Expertise</h2>
+                    </div>
+                    <div class="hidden md:block w-32 h-[1px] bg-white/20"></div>
+                </div>
+                <div class="bento-grid">
+                    <div class="bento-card bento-item-large hover-trigger group">
+                        <img src="https://static.wixstatic.com/media/46e2e0_8555b19a5bc545eba5a0322c00acd640~mv2.gif" class="bento-bg-gif" alt="Tech">
+                        <div class="bento-content">
+                            <h3 class="text-2xl font-bold uppercase mb-2">Digital Products</h3>
+                            <p class="text-gray-400 text-sm">Web & Mobile Applications that scale.</p>
+                        </div>
+                    </div>
+                    <div class="bento-card bento-item-tall hover-trigger group">
+                        <img src="https://mir-s3-cdn-cf.behance.net/project_modules/fs/840284195360561.660c612dd90ee.gif" class="bento-bg-gif" alt="Brand Identity">
+                        <div class="bento-content">
+                            <h3 class="text-2xl font-bold uppercase mb-2">Brand Identity</h3>
+                            <p class="text-gray-400 text-sm">Logos, Guidelines, Visual Systems.</p>
+                        </div>
+                    </div>
+                    <div class="bento-card hover-trigger group">
+                        <img src="https://mir-s3-cdn-cf.behance.net/project_modules/1400/f5b28f227363261.683ede07e3f41.gif" class="bento-bg-gif" alt="Strategy">
+                        <div class="bento-content">
+                            <h3 class="text-xl font-bold uppercase mb-2">Strategy</h3>
+                            <p class="text-gray-400 text-sm">Market research & positioning.</p>
+                        </div>
+                    </div>
+                    <div class="bento-card hover-trigger group">
+                        <img src="https://www.taskade.com/static_images/blog/embed-agents.gif" class="bento-bg-gif" alt="SEO & Growth with AI">
+                        <div class="bento-content">
+                            <h3 class="text-xl font-bold uppercase mb-2">SEO & Growth</h3>
+                            <p class="text-gray-400 text-sm">Automation & AI agents for growth.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================ -->
+        <!-- VISION SECTION WITH ALTERNATING IMAGES       -->
+        <!-- ============================================ -->
+        <section class="vision-container bg-black" id="vision-section">
+            <div class="vision-sticky">
+                <canvas id="vision-canvas"></canvas>
+
+                <div class="vision-orb vision-orb-1" id="vorb1"></div>
+                <div class="vision-orb vision-orb-2" id="vorb2"></div>
+                <div class="vision-orb vision-orb-3" id="vorb3"></div>
+
+                <div class="vision-ring vision-ring-1" id="vring1"></div>
+                <div class="vision-ring vision-ring-2" id="vring2"></div>
+                <div class="vision-ring vision-ring-3" id="vring3"></div>
+
+                <div class="vision-line" id="vision-line"></div>
+                <div class="vision-particles" id="vision-particles"></div>
+
+                <div class="vision-progress">
+                    <div class="vision-dot" data-label="Websites" id="vdot-0"></div>
+                    <div class="vision-dot" data-label="Legacies" id="vdot-1"></div>
+                    <div class="vision-dot" data-label="Future" id="vdot-2"></div>
+                    <div class="vision-dot" data-label="Forever" id="vdot-3"></div>
+                </div>
+
+                <div class="vision-step-counter">
+                    <span class="current-step" id="step-num">01</span>
+                    <span>/ 04</span>
+                </div>
+
+                <!-- ===== STEP IMAGES - ALTERNATING RIGHT/LEFT ===== -->
+                <!-- Step 1: RIGHT -->
+                <div class="vision-img-wrapper pos-right" id="vimg-0">
+                    <img src="https://iili.io/q3J4FHv.png" alt="We don't just build websites">
+                    <div class="vision-img-label" id="vlabel-0">
+                        <span>01 — Vision</span>
+                    </div>
+                </div>
+
+                <!-- Step 2: LEFT -->
+                <div class="vision-img-wrapper pos-left" id="vimg-1">
+                    <img src="https://iili.io/qFJo9Eu.png" alt="Digital Legacies">
+                    <div class="vision-img-label" id="vlabel-1">
+                        <span>02 — Craft</span>
+                    </div>
+                </div>
+
+                <!-- Step 3: RIGHT -->
+                <div class="vision-img-wrapper pos-right" id="vimg-2">
+                    <img src="https://iili.io/qFJuRLB.png" alt="Future Design">
+                    <div class="vision-img-label" id="vlabel-2">
+                        <span>03 — Future</span>
+                    </div>
+                </div>
+
+                <!-- Step 4: LEFT -->
+                <div class="vision-img-wrapper pos-left" id="vimg-3">
+                    <img src="https://iili.io/qFJ16DF.png" alt="Built to Last">
+                    <div class="vision-img-label" id="vlabel-3">
+                        <span>04 — Endure</span>
+                    </div>
+                </div>
+
+                <!-- ===== TEXT BLOCKS - CENTERED ===== -->
+                <div class="vision-text" id="vtext-0">
+                    <div class="vision-main">
+                        <span class="word"><span class="word-inner">We</span></span>
+                        <span class="word"><span class="word-inner">don't</span></span>
+                        <span class="word"><span class="word-inner">just</span></span>
+                        <span class="word"><span class="word-inner">build</span></span>
+                        <br>
+                        <span class="word"><span class="word-inner" style="background: linear-gradient(90deg, #667eea, #764ba2); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">websites.</span></span>
+                    </div>
+                    <p class="vision-sub">We go beyond templates and trends. Every project starts with understanding the soul of your brand.</p>
+                </div>
+
+                <div class="vision-text" id="vtext-1">
+                    <div class="vision-main">
+                        <span class="word"><span class="word-inner">We</span></span>
+                        <span class="word"><span class="word-inner">craft</span></span>
+                        <span class="word"><span class="word-inner">digital</span></span>
+                        <br>
+                        <span class="word"><span class="word-inner" style="background: linear-gradient(90deg, #a855f7, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">legacies.</span></span>
+                    </div>
+                    <p class="vision-sub">Experiences that outlive campaigns. Systems that grow with your ambition.</p>
+                </div>
+
+                <div class="vision-text" id="vtext-2">
+                    <div class="vision-main">
+                        <span class="word"><span class="word-inner">Designed</span></span>
+                        <span class="word"><span class="word-inner">for</span></span>
+                        <span class="word"><span class="word-inner">the</span></span>
+                        <br>
+                        <span class="word"><span class="word-inner" style="background: linear-gradient(90deg, #4facfe, #00f2fe); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">future.</span></span>
+                    </div>
+                    <p class="vision-sub">Forward-thinking architecture. Scalable, accessible, and built on tomorrow's standards.</p>
+                </div>
+
+                <div class="vision-text" id="vtext-3">
+                    <div class="vision-main">
+                        <span class="word"><span class="word-inner">Built</span></span>
+                        <span class="word"><span class="word-inner">to</span></span>
+                        <br>
+                        <span class="word"><span class="word-inner" style="background: linear-gradient(90deg, #f093fb, #f5576c); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size: 1.2em;">last.</span></span>
+                    </div>
+                    <p class="vision-sub">Not just pixels on a screen — enduring digital monuments that define eras.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- MANIFESTO -->
+        <section class="py-32 px-6 md:px-12 bg-surface border-t border-white/10 content-bg-wrapper">
+            <div class="floating-orbs">
+                <div class="orb orb-1"></div>
+                <div class="orb orb-3"></div>
+            </div>
+            <div class="content-isolated">
+                <div class="mb-20">
+                    <span class="text-xs uppercase tracking-widest text-gray-500 block mb-4">04 / Manifesto</span>
+                    <h2 class="text-section-title font-bold tracking-tighter uppercase">Our Core Values</h2>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-px bg-white/10 border border-white/10">
+                    <div class="manifesto-card p-12 bg-bg hover-trigger group">
+                        <div class="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center mb-8 group-hover:bg-white group-hover:text-black transition-colors">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+                        </div>
+                        <h3 class="text-2xl font-bold uppercase mb-4 text-gray-300">Radical Simplicity</h3>
+                        <p class="text-gray-500 text-sm leading-relaxed">We remove the unnecessary to highlight the essential. Complexity is easy; simplicity is hard.</p>
+                    </div>
+                    <div class="manifesto-card p-12 bg-bg hover-trigger group">
+                        <div class="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center mb-8 group-hover:bg-white group-hover:text-black transition-colors">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                        </div>
+                        <h3 class="text-2xl font-bold uppercase mb-4 text-gray-300">Precision Engineering</h3>
+                        <p class="text-gray-500 text-sm leading-relaxed">Every pixel, every line of code, every interaction is deliberate. We obsess over the details.</p>
+                    </div>
+                    <div class="manifesto-card p-12 bg-bg hover-trigger group">
+                        <div class="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center mb-8 group-hover:bg-white group-hover:text-black transition-colors">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        </div>
+                        <h3 class="text-2xl font-bold uppercase mb-4 text-gray-300">Human Connection</h3>
+                        <p class="text-gray-500 text-sm leading-relaxed">Technology is cold. We make it warm. We build bridges between brands and people.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- STATS -->
+        <section class="py-20 border-t border-white/10 content-bg-wrapper">
+            <div class="floating-orbs">
+                <div class="orb orb-2"></div>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 px-6 md:px-12 text-center content-isolated">
+                <div class="stat-item">
+                    <div class="text-5xl md:text-7xl font-bold mb-2 counter" data-target="45">0</div>
+                    <div class="text-xs uppercase tracking-widest text-gray-500">Projects</div>
+                </div>
+                <div class="stat-item">
+                    <div class="text-5xl md:text-7xl font-bold mb-2 counter" data-target="12">0</div>
+                    <div class="text-xs uppercase tracking-widest text-gray-500">Awards</div>
+                </div>
+                <div class="stat-item">
+                    <div class="text-5xl md:text-7xl font-bold mb-2 counter" data-target="8">0</div>
+                    <div class="text-xs uppercase tracking-widest text-gray-500">Years</div>
+                </div>
+                <div class="stat-item">
+                    <div class="text-5xl md:text-7xl font-bold mb-2 counter" data-target="100">0</div>
+                    <div class="text-xs uppercase tracking-widest text-gray-500">Satisfaction</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FOOTER -->
+        <footer class="py-32 px-6 md:px-12 bg-surface relative overflow-hidden">
+            <div class="footer-gradient-bg"></div>
+            <div class="absolute inset-0 bg-black/60 backdrop-blur-sm z-0"></div>
+            <div class="star-field" id="footer-star-field"></div>
+            <div class="relative z-10 flex flex-col items-center justify-center text-center">
+                <p class="text-sm uppercase tracking-widest text-gray-400 mb-8">Have an idea?</p>
+                <a href="mailto:hello@mapledy.studio" class="text-huge font-bold tracking-tighter uppercase hover-trigger block mb-12 transition-colors hover:text-gray-300">
+                    Let's Talk
+                </a>
+                <div class="w-full max-w-4xl border-t border-white/10 pt-12 flex flex-col md:flex-row justify-between items-start md:items-end gap-8">
+                    <div class="flex gap-8 text-sm uppercase tracking-widest text-gray-400">
+                        <a href="#" class="hover:text-white transition-colors hover-trigger">Instagram</a>
+                        <a href="#" class="hover:text-white transition-colors hover-trigger">LinkedIn</a>
+                        <a href="#" class="hover:text-white transition-colors hover-trigger">Twitter</a>
+                    </div>
+                    <div class="text-xs text-gray-500 uppercase tracking-wider">
+                        © 2024 Mapledy Studio. Paris — New York.
+                    </div>
+                </div>
+            </div>
+        </footer>
+
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.29/bundled/lenis.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        // 1. Smooth Scroll
+        const lenis = new Lenis({
+            duration: 1.2,
+            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+            smooth: true
+        });
+        function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+        requestAnimationFrame(raf);
+
+        // 2. Custom Cursor
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorOutline = document.querySelector('.cursor-outline');
+        const hoverTriggers = document.querySelectorAll('.hover-trigger, a, button');
+
+        window.addEventListener('mousemove', (e) => {
+            cursorDot.style.left = `${e.clientX}px`;
+            cursorDot.style.top = `${e.clientY}px`;
+            cursorOutline.animate({ left: `${e.clientX}px`, top: `${e.clientY}px` }, { duration: 500, fill: "forwards" });
+        });
+
+        hoverTriggers.forEach(link => {
+            link.addEventListener('mouseenter', () => cursorOutline.classList.add('active'));
+            link.addEventListener('mouseleave', () => cursorOutline.classList.remove('active'));
+        });
+
+        // 3. GSAP
+        gsap.registerPlugin(ScrollTrigger);
+
+        // Loader
+        const tl = gsap.timeline();
+        tl.to(".loader-bar", { width: "100%", duration: 1.5, ease: "power2.inOut" })
+          .to(".loader-text", { opacity: 1, duration: 0.5 }, "-=1")
+          .to(".loader", { y: "-100%", duration: 1, ease: "power4.inOut", delay: 0.2 })
+          .to(".reveal-text", { y: "0%", duration: 1, stagger: 0.1, ease: "power3.out" }, "-=0.5")
+          .from(".reveal-fade", { opacity: 0, y: 20, duration: 1, stagger: 0.2 }, "-=0.8");
+
+        // Marquee
+        gsap.to(".marquee-content", { xPercent: -50, ease: "none", duration: 20, repeat: -1 });
+
+        // Parallax
+        document.querySelectorAll('.img-parallax').forEach(img => {
+            gsap.to(img, {
+                yPercent: 20, ease: "none",
+                scrollTrigger: { trigger: img.parentElement, start: "top bottom", end: "bottom top", scrub: true }
+            });
+        });
+
+        // Horizontal Scroll
+        let sections = gsap.utils.toArray(".panel");
+        gsap.to(sections, {
+            xPercent: -100 * (sections.length - 1), ease: "none",
+            scrollTrigger: { trigger: ".horizontal-container", pin: true, scrub: 1, end: "+=3000" }
+        });
+
+        // Split Text
+        document.querySelectorAll('.split-text').forEach(el => {
+            gsap.from(el, { opacity: 0, y: 50, duration: 1, scrollTrigger: { trigger: el, start: "top 80%" } });
+        });
+
+        // Counters
+        document.querySelectorAll('.counter').forEach(counter => {
+            let target = +counter.getAttribute('data-target');
+            gsap.to(counter, {
+                innerText: target, duration: 2, snap: { innerText: 1 },
+                scrollTrigger: { trigger: counter, start: "top 85%" }
+            });
+        });
+
+        // Navbar
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('navbar');
+            const progress = document.querySelector('.progress-bar');
+            if (window.scrollY > 50) { nav.classList.add('nav-scrolled'); } else { nav.classList.remove('nav-scrolled'); }
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            progress.style.width = (winScroll / height) * 100 + "%";
+        });
+
+        // Menu
+        const menuBtn = document.getElementById('menu-btn');
+        const closeMenuBtn = document.getElementById('close-menu');
+        const menuOverlay = document.getElementById('menu-overlay');
+        const menuLinks = document.querySelectorAll('.menu-link');
+        let isMenuOpen = false;
+
+        function toggleMenu() {
+            isMenuOpen = !isMenuOpen;
+            if (isMenuOpen) {
+                menuOverlay.classList.add('active');
+                lenis.stop();
+                gsap.fromTo(menuLinks, { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, stagger: 0.1, delay: 0.3, ease: "power3.out" });
+            } else {
+                menuOverlay.classList.remove('active');
+                lenis.start();
+            }
+        }
+
+        menuBtn.addEventListener('click', toggleMenu);
+        closeMenuBtn.addEventListener('click', toggleMenu);
+        menuLinks.forEach(link => link.addEventListener('click', toggleMenu));
+
+        // Stars
+        function createStarField(containerId, starCount = 150) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.classList.add('star');
+                const size = Math.random() * 2 + 1;
+                star.style.width = `${size}px`; star.style.height = `${size}px`;
+                star.style.left = `${Math.random() * 100}%`; star.style.top = `${Math.random() * 100}%`;
+                star.style.animationDelay = `${Math.random() * 3}s`;
+                star.style.opacity = Math.random() * 0.7 + 0.3;
+                container.appendChild(star);
+            }
+        }
+        window.addEventListener('load', () => {
+            createStarField('hero-star-field', 200);
+            createStarField('footer-star-field', 100);
+        });
+
+        // Bento
+        document.querySelectorAll('.bento-card').forEach((card, i) => {
+            gsap.from(card, {
+                scrollTrigger: { trigger: card, start: "top 85%" },
+                y: 50, opacity: 0, duration: 0.8, delay: i * 0.1, ease: "power3.out"
+            });
+        });
+
+
+        // ===================================================
+        // VISION SECTION — WITH ALTERNATING IMAGE ANIMATIONS
+        // ===================================================
+
+        const visionCanvas = document.getElementById('vision-canvas');
+        const vCtx = visionCanvas.getContext('2d');
+        let vParticles = [];
+        let canvasW, canvasH;
+        let visionActive = false;
+
+        function resizeVisionCanvas() {
+            const sticky = document.querySelector('.vision-sticky');
+            canvasW = visionCanvas.width = sticky.offsetWidth;
+            canvasH = visionCanvas.height = sticky.offsetHeight;
+        }
+
+        function initVisionParticles() {
+            vParticles = [];
+            const count = Math.min(80, Math.floor(canvasW * canvasH / 15000));
+            for (let i = 0; i < count; i++) {
+                vParticles.push({
+                    x: Math.random() * canvasW, y: Math.random() * canvasH,
+                    vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4,
+                    radius: Math.random() * 1.5 + 0.5, alpha: Math.random() * 0.5 + 0.1
+                });
+            }
+        }
+
+        function drawVisionParticles(globalAlpha) {
+            vCtx.clearRect(0, 0, canvasW, canvasH);
+            if (globalAlpha <= 0) return;
+
+            vParticles.forEach(p => {
+                p.x += p.vx; p.y += p.vy;
+                if (p.x < 0) p.x = canvasW; if (p.x > canvasW) p.x = 0;
+                if (p.y < 0) p.y = canvasH; if (p.y > canvasH) p.y = 0;
+                vCtx.beginPath();
+                vCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                vCtx.fillStyle = `rgba(255, 255, 255, ${p.alpha * globalAlpha})`;
+                vCtx.fill();
+            });
+
+            const maxDist = 120;
+            for (let i = 0; i < vParticles.length; i++) {
+                for (let j = i + 1; j < vParticles.length; j++) {
+                    const dx = vParticles[i].x - vParticles[j].x;
+                    const dy = vParticles[i].y - vParticles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < maxDist) {
+                        vCtx.beginPath();
+                        vCtx.moveTo(vParticles[i].x, vParticles[i].y);
+                        vCtx.lineTo(vParticles[j].x, vParticles[j].y);
+                        vCtx.strokeStyle = `rgba(255, 255, 255, ${(1 - dist / maxDist) * 0.15 * globalAlpha})`;
+                        vCtx.lineWidth = 0.5;
+                        vCtx.stroke();
+                    }
+                }
+            }
+        }
+
+        let canvasAlpha = 0;
+        function animateCanvas() { drawVisionParticles(canvasAlpha); requestAnimationFrame(animateCanvas); }
+
+        resizeVisionCanvas();
+        initVisionParticles();
+        animateCanvas();
+        window.addEventListener('resize', () => { resizeVisionCanvas(); initVisionParticles(); });
+
+        // Floating particles
+        (function createVisionFloatingParticles() {
+            const container = document.getElementById('vision-particles');
+            for (let i = 0; i < 30; i++) {
+                const p = document.createElement('div');
+                p.classList.add('v-particle');
+                p.style.left = `${Math.random() * 100}%`; p.style.top = `${Math.random() * 100}%`;
+                p.style.width = `${Math.random() * 3 + 2}px`; p.style.height = p.style.width;
+                container.appendChild(p);
+            }
+        })();
+
+        // --- MAIN VISION SCROLL TRIGGER ---
+        // Position: 0=right, 1=left, 2=right, 3=left
+        const visionData = [
+            { text: 'vtext-0', dot: 'vdot-0', img: 'vimg-0', label: 'vlabel-0', orbs: ['vorb1'], rings: ['vring1'], step: '01', position: 'right' },
+            { text: 'vtext-1', dot: 'vdot-1', img: 'vimg-1', label: 'vlabel-1', orbs: ['vorb2'], rings: ['vring1', 'vring2'], step: '02', position: 'left' },
+            { text: 'vtext-2', dot: 'vdot-2', img: 'vimg-2', label: 'vlabel-2', orbs: ['vorb3'], rings: ['vring2', 'vring3'], step: '03', position: 'right' },
+            { text: 'vtext-3', dot: 'vdot-3', img: 'vimg-3', label: 'vlabel-3', orbs: ['vorb1', 'vorb2', 'vorb3'], rings: ['vring1', 'vring2', 'vring3'], step: '04', position: 'left' },
+        ];
+
+        function activateVisionStep(index, localProgress) {
+            const stepNum = document.getElementById('step-num');
+            const visionLine = document.getElementById('vision-line');
+
+            stepNum.textContent = visionData[index].step;
+
+            const lineProgress = ((index + localProgress) / visionData.length) * 100;
+            visionLine.style.width = `${lineProgress}%`;
+
+            canvasAlpha = 0.3 + localProgress * 0.7;
+
+            // Dots
+            visionData.forEach((d, i) => {
+                const dot = document.getElementById(d.dot);
+                if (i === index) { dot.classList.add('active'); } else { dot.classList.remove('active'); }
+            });
+
+            // Orbs
+            document.querySelectorAll('.vision-orb').forEach(o => { o.style.opacity = 0; });
+            visionData[index].orbs.forEach(orbId => {
+                const orb = document.getElementById(orbId);
+                orb.style.opacity = 0.6 * localProgress;
+                const moveX = Math.sin(localProgress * Math.PI) * 30;
+                const moveY = Math.cos(localProgress * Math.PI) * 20;
+                orb.style.transform = `translate(${moveX}px, ${moveY}px)`;
+            });
+
+            // Rings
+            document.querySelectorAll('.vision-ring').forEach(r => { r.style.opacity = 0; });
+            visionData[index].rings.forEach((ringId, ri) => {
+                const ring = document.getElementById(ringId);
+                ring.style.opacity = 0.3 * localProgress;
+                const scale = 1 + localProgress * 0.3 + ri * 0.1;
+                const rotation = localProgress * 60 + ri * 30;
+                ring.style.transform = `translate(-50%, -50%) scale(${scale}) rotate(${rotation}deg)`;
+                ring.style.borderColor = `rgba(255, 255, 255, ${0.05 + localProgress * 0.05})`;
+            });
+
+            // Floating particles
+            const domParticles = document.querySelectorAll('.v-particle');
+            domParticles.forEach((p, i) => {
+                const delay = i * 0.03;
+                const particleProgress = Math.max(0, Math.min(1, (localProgress - delay) * 2));
+                p.style.opacity = particleProgress * 0.6;
+                const floatY = Math.sin((localProgress * Math.PI * 2) + i) * 20;
+                const floatX = Math.cos((localProgress * Math.PI * 2) + i * 0.7) * 15;
+                p.style.transform = `translate(${floatX}px, ${floatY}px)`;
+            });
+
+            // ===== IMAGE ANIMATIONS - ALTERNATING LEFT/RIGHT =====
+            visionData.forEach((d, i) => {
+                const imgWrapper = document.getElementById(d.img);
+                const label = document.getElementById(d.label);
+                const imgEl = imgWrapper.querySelector('img');
+                const isRight = d.position === 'right';
+
+                if (i === index) {
+                    // ACTIVE IMAGE
+                    const imgProgress = Math.max(0, Math.min(1, localProgress * 2.5));
+                    const eased = 1 - Math.pow(1 - imgProgress, 3);
+
+                    imgWrapper.style.opacity = eased;
+                    imgWrapper.style.pointerEvents = 'auto';
+
+                    // Slide in from outside (right slides from right, left slides from left)
+                    const slideX = isRight ? (80 - (eased * 80)) : (-80 + (eased * 80));
+                    const imgScale = 0.85 + (eased * 0.15);
+                    const rotateY = isRight ? ((1 - eased) * -8) : ((1 - eased) * 8);
+                    
+                    imgWrapper.style.transform = `translateY(-50%) translateX(${slideX}px) scale(${imgScale}) perspective(800px) rotateY(${rotateY}deg)`;
+
+                    if (imgProgress > 0.5) { 
+                        imgWrapper.classList.add('glow'); 
+                    } else { 
+                        imgWrapper.classList.remove('glow'); 
+                    }
+
+                    // Parallax on image
+                    const imgParallax = (localProgress - 0.5) * 15;
+                    imgEl.style.transform = `scale(1.1) translateY(${imgParallax}px)`;
+
+                    // Label
+                    const labelProgress = Math.max(0, Math.min(1, (localProgress - 0.4) * 3));
+                    label.style.opacity = labelProgress;
+                    label.style.transform = `translateY(${10 - (labelProgress * 10)}px)`;
+
+                } else if (i < index) {
+                    // PASSED IMAGE - slide out
+                    const slideOutX = isRight ? 100 : -100;
+                    imgWrapper.style.opacity = 0;
+                    imgWrapper.style.pointerEvents = 'none';
+                    imgWrapper.style.transform = `translateY(-60%) translateX(${slideOutX}px) scale(0.9)`;
+                    imgWrapper.classList.remove('glow');
+                    label.style.opacity = 0;
+                    imgEl.style.transform = `scale(1.1) translateY(-10px)`;
+
+                } else {
+                    // UPCOMING IMAGE - waiting below/outside
+                    const slideWaitX = isRight ? 100 : -100;
+                    imgWrapper.style.opacity = 0;
+                    imgWrapper.style.pointerEvents = 'none';
+                    imgWrapper.style.transform = `translateY(-40%) translateX(${slideWaitX}px) scale(0.8)`;
+                    imgWrapper.classList.remove('glow');
+                    label.style.opacity = 0;
+                    imgEl.style.transform = `scale(1.1) translateY(10px)`;
+                }
+            });
+
+            // ===== TEXT ANIMATIONS - CENTERED =====
+            visionData.forEach((d, i) => {
+                const textEl = document.getElementById(d.text);
+                const words = textEl.querySelectorAll('.word-inner');
+                const sub = textEl.querySelector('.vision-sub');
+
+                if (i === index) {
+                    textEl.style.opacity = 1;
+                    textEl.style.pointerEvents = 'auto';
+
+                    words.forEach((word, wi) => {
+                        const wordDelay = wi * 0.08;
+                        const wordProgress = Math.max(0, Math.min(1, (localProgress - wordDelay) * 3));
+                        word.style.transform = `translateY(${110 - (wordProgress * 110)}%)`;
+                        word.style.transition = 'none';
+                    });
+
+                    const subProgress = Math.max(0, Math.min(1, (localProgress - 0.3) * 2.5));
+                    sub.style.opacity = subProgress;
+                    sub.style.transform = `translateY(${20 - (subProgress * 20)}px)`;
+
+                    const scaleVal = 0.95 + localProgress * 0.05;
+                    textEl.style.transform = `translate(-50%, -50%) scale(${scaleVal})`;
+
+                } else if (i < index) {
+                    textEl.style.opacity = 0;
+                    textEl.style.pointerEvents = 'none';
+                    textEl.style.transform = `translate(-50%, -50%) scale(1.05) translateY(-40px)`;
+                    words.forEach(word => { word.style.transform = `translateY(-110%)`; });
+                    sub.style.opacity = 0;
+                } else {
+                    textEl.style.opacity = 0;
+                    textEl.style.pointerEvents = 'none';
+                    textEl.style.transform = `translate(-50%, -50%) scale(0.9) translateY(40px)`;
+                    words.forEach(word => { word.style.transform = `translateY(110%)`; });
+                    sub.style.opacity = 0;
+                }
+            });
+        }
+
+        ScrollTrigger.create({
+            trigger: ".vision-container",
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 0.5,
+            onUpdate: (self) => {
+                const progress = self.progress;
+                const totalSteps = visionData.length;
+                const rawIndex = progress * totalSteps;
+                const index = Math.min(Math.floor(rawIndex), totalSteps - 1);
+                const localProgress = Math.min(1, rawIndex - index);
+                activateVisionStep(index, localProgress);
+            },
+            onEnter: () => { visionActive = true; },
+            onLeave: () => { visionActive = false; canvasAlpha = 0; },
+            onEnterBack: () => { visionActive = true; },
+            onLeaveBack: () => { visionActive = false; canvasAlpha = 0; }
+        });
+
+        // === PARTICLE GALAXY FOR HORIZONTAL SCROLL ===
+(function initGalaxy() {
+    const canvas = document.getElementById('galaxy-canvas');
+    if (!canvas) return;
+    
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.z = 5;
+
+    // ✨ ENRICHED COLOR PALETTES — Deep, Clean, Sophisticated ✨
+    const panelPalettes = [
+        // 01 Discover: Deep Indigo → Rich Violet → Midnight Ocean
+        { core: new THREE.Color(0x5255b4), outer: new THREE.Color(0x6d4cbf), accent: new THREE.Color(0x2d5ab4) },
+        // 02 Design: Royal Purple → Dusty Rose → Soft Lavender
+        { core: new THREE.Color(0x9346c8), outer: new THREE.Color(0xd2508c), accent: new THREE.Color(0x7855be) },
+        // 03 Develop: Sapphire → Elegant Teal → Periwinkle
+        { core: new THREE.Color(0x326ec8), outer: new THREE.Color(0x0896b4), accent: new THREE.Color(0x5a5fbe) },
+        // 04 Launch: Crimson Blush → Warm Magenta → Deep Plum
+        { core: new THREE.Color(0xd24182), outer: new THREE.Color(0xe65f78), accent: new THREE.Color(0x9b4bb4) },
+    ];
+
+    // Galaxy Particles
+    const particleCount = 4000;
+    const galaxyGeo = new THREE.BufferGeometry();
+    const positions = new Float32Array(particleCount * 3);
+    const colors = new Float32Array(particleCount * 3);
+    const sizes = new Float32Array(particleCount);
+    const originalPositions = [];
+
+    for (let i = 0; i < particleCount; i++) {
+        const i3 = i * 3;
+        const radius = Math.random() * 6;
+        const spinAngle = radius * 3;
+        const branchAngle = (i % 4) * ((Math.PI * 2) / 4);
+        const randomX = (Math.random() - 0.5) * Math.pow(Math.random(), 2.5) * 2.5;
+        const randomY = (Math.random() - 0.5) * Math.pow(Math.random(), 3) * 1.5;
+        const randomZ = (Math.random() - 0.5) * Math.pow(Math.random(), 2.5) * 2.5;
+
+        positions[i3] = Math.cos(branchAngle + spinAngle) * radius + randomX;
+        positions[i3 + 1] = randomY;
+        positions[i3 + 2] = Math.sin(branchAngle + spinAngle) * radius + randomZ;
+        originalPositions.push({ x: positions[i3], y: positions[i3+1], z: positions[i3+2] });
+
+        const baseColor = new THREE.Color(0x8888aa);
+        colors[i3] = baseColor.r; colors[i3+1] = baseColor.g; colors[i3+2] = baseColor.b;
+        sizes[i] = Math.random() * 2.5 + 0.3;
+    }
+
+    galaxyGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    galaxyGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const galaxyMat = new THREE.PointsMaterial({
+        size: 0.025, sizeAttenuation: true, transparent: true, opacity: 0.7,
+        vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const galaxy = new THREE.Points(galaxyGeo, galaxyMat);
+    scene.add(galaxy);
+
+    // Ambient Dust
+    const dustCount = 1500;
+    const dustGeo = new THREE.BufferGeometry();
+    const dustPos = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount * 3; i++) dustPos[i] = (Math.random() - 0.5) * 20;
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    const dustMat = new THREE.PointsMaterial({
+        size: 0.012, transparent: true, opacity: 0.2, color: 0xffffff,
+        blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const dust = new THREE.Points(dustGeo, dustMat);
+    scene.add(dust);
+
+    // Central Glow
+    const glowGeo = new THREE.SphereGeometry(0.8, 32, 32);
+    const glowMat = new THREE.MeshBasicMaterial({
+        color: 0x6366f1, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending
+    });
+    const glow = new THREE.Mesh(glowGeo, glowMat);
+    scene.add(glow);
+
+    let time = 0, scrollProgress = 0, currentPanel = 0, localProgress = 0;
+    const overlay = document.querySelector('.galaxy-overlay');
+
+    function updateParticleColors(palette, progress) {
+        if (!palette) return;
+        const colorAttr = galaxyGeo.attributes.color;
+        for (let i = 0; i < particleCount; i++) {
+            const i3 = i * 3;
+            const orig = originalPositions[i];
+            const dist = Math.sqrt(orig.x*orig.x + orig.y*orig.y + orig.z*orig.z);
+            const t = Math.min(1, dist / 6);
+            const color = palette.core.clone().lerp(palette.outer, t).lerp(palette.accent, progress * 0.3);
+            const pulse = Math.sin(time * 2 + i * 0.1) * 0.03;
+            colorAttr.array[i3] = Math.min(1, Math.max(0, color.r + pulse));
+            colorAttr.array[i3+1] = Math.min(1, Math.max(0, color.g + pulse));
+            colorAttr.array[i3+2] = Math.min(1, Math.max(0, color.b + pulse));
+        }
+        colorAttr.needsUpdate = true;
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        time += 0.004;
+
+        // Galaxy rotation with scroll influence
+        galaxy.rotation.y = time * 0.25 + scrollProgress * Math.PI * 3;
+        galaxy.rotation.x = Math.sin(scrollProgress * Math.PI) * 0.3;
+        
+        // Subtle particle wave motion
+        const posAttr = galaxyGeo.attributes.position;
+        for (let i = 0; i < particleCount; i++) {
+            const i3 = i * 3;
+            const orig = originalPositions[i];
+            const wave = Math.sin(time * 1.5 + orig.x * 0.5) * 0.015;
+            posAttr.array[i3] = orig.x + Math.sin(orig.y + time) * wave;
+            posAttr.array[i3+1] = orig.y + Math.cos(orig.z + time * 0.7) * wave * 0.4;
+            posAttr.array[i3+2] = orig.z + Math.sin(orig.x + time * 1.2) * wave;
+        }
+        posAttr.needsUpdate = true;
+
+        // Dust animation
+        const dustAttr = dustGeo.attributes.position;
+        for (let i = 0; i < dustCount; i++) {
+            const i3 = i * 3;
+            dustAttr.array[i3] += (Math.random() - 0.5) * 0.0015;
+            dustAttr.array[i3+1] += (Math.random() - 0.5) * 0.0015;
+            dustAttr.array[i3+2] += (Math.random() - 0.5) * 0.0015;
+        }
+        dustAttr.needsUpdate = true;
+        dust.rotation.y = time * 0.06;
+
+        // Glow
+        glow.material.opacity = 0.08 + Math.sin(time * 2) * 0.04 + scrollProgress * 0.08;
+        glow.scale.setScalar(1 + Math.sin(time) * 0.08);
+        if (panelPalettes[currentPanel]) {
+            glow.material.color.copy(panelPalettes[currentPanel].core)
+                .lerp(panelPalettes[currentPanel].outer, localProgress);
+        }
+
+        // Camera
+        camera.position.z = 5 - scrollProgress * 2 + Math.sin(time * 0.5) * 0.15;
+        camera.lookAt(0, 0, 0);
+
+        renderer.render(scene, camera);
+    }
+    animate();
+
+    // Resize
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ScrollTrigger integration
+    const galaxyCanvas = document.getElementById('galaxy-canvas');
+    
+    ScrollTrigger.create({
+        trigger: '.horizontal-container',
+        start: 'top top',
+        end: '+=3000',
+        scrub: 1,
+        onUpdate: (self) => {
+            scrollProgress = self.progress;
+            const total = 4;
+            const raw = scrollProgress * total;
+            currentPanel = Math.min(Math.floor(raw), 3);
+            localProgress = raw - currentPanel;
+
+            // Show/hide galaxy
+            if (scrollProgress > 0.02) {
+                galaxyCanvas.classList.add('visible');
+                if (overlay) overlay.classList.add('visible');
+            } else {
+                galaxyCanvas.classList.remove('visible');
+                if (overlay) overlay.classList.remove('visible');
+            }
+
+            // Update colors with smooth transition
+            const palette = panelPalettes[currentPanel];
+            const nextPalette = panelPalettes[Math.min(currentPanel + 1, 3)];
+            const interpPalette = {
+                core: palette.core.clone().lerp(nextPalette.core, localProgress),
+                outer: palette.outer.clone().lerp(nextPalette.outer, localProgress),
+                accent: palette.accent.clone().lerp(nextPalette.accent, localProgress)
+            };
+            updateParticleColors(interpPalette, localProgress);
+        },
+        onLeave: () => {
+            galaxyCanvas.classList.remove('visible');
+            if (overlay) overlay.classList.remove('visible');
+        },
+        onLeaveBack: () => {
+            galaxyCanvas.classList.remove('visible');
+            if (overlay) overlay.classList.remove('visible');
+        }
+    });
+})();
+    </script>
+</body>
+</html>
